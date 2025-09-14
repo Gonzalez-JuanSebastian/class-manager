@@ -1,0 +1,86 @@
+scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
+
+scalar DateTime @scalar(class: "App\\GraphQL\\Scalars\\DateTime")
+
+type User {
+    id: ID!
+    name: String!
+    email: String!
+    role: String!
+    classes: [Class!]! @hasMany
+}
+
+type AuthPayload {
+    token: String!
+    token_type: String!
+    expires_in: Int!
+    user: User!
+}
+
+type Class @model(class: "ClassModel") {
+    id: ID!
+    title: String!
+    description: String
+    date: DateTime!
+    duration_minutes: Int!
+    user: User! @belongsTo
+    calendars: [Calendar!]! @hasMany
+}
+
+type Calendar {
+    id: ID!
+    class: Class! @belongsTo
+    start_at: DateTime!
+    end_at: DateTime!
+    notes: String
+}
+
+input RegisterInput {
+    name: String! @rules(apply: ["required", "string", "max:255"])
+    email: String! @rules(apply: ["required", "email", "max:255", "unique:users,email"])
+    password: String! @rules(apply: ["required", "string", "min:8"])
+    role: String @rules(apply: ["in:admin,teacher,student"])
+}
+
+input LoginInput {
+    email: String! @rules(apply: ["required", "email"])
+    password: String! @rules(apply: ["required"])
+}
+
+input ClassInput {
+    title: String! @rules(apply: ["required", "string", "max:255"])
+    description: String
+    date: DateTime! @rules(apply: ["required", "date"])
+    duration_minutes: Int! @rules(apply: ["required", "integer", "min:1"])
+}
+
+input CalendarInput {
+    class_id: ID! @rules(apply: ["required", "exists:classes,id"])
+    start_at: DateTime! @rules(apply: ["required", "date"])
+    end_at: DateTime! @rules(apply: ["required", "date"])
+    notes: String
+}
+
+type Query {
+    me: User @auth
+    classes: [Class!]! @all @guard
+    class(id: ID! @eq): Class @find @guard
+    calendars: [Calendar!]! @all @guard
+    calendar(id: ID! @eq): Calendar @find @guard
+}
+
+type Mutation {
+    register(input: RegisterInput! @spread): AuthPayload!
+    login(input: LoginInput! @spread): AuthPayload!
+    
+    createClass(input: ClassInput! @spread): Class! 
+        @guard
+        @field(resolver: "App\\GraphQL\\Mutations\\CreateClass")
+    
+    updateClass(id: ID!, input: ClassInput! @spread): Class! @guard
+    deleteClass(id: ID!): Class! @guard @delete
+    
+    createCalendar(input: CalendarInput! @spread): Calendar! @guard
+    updateCalendar(id: ID!, input: CalendarInput! @spread): Calendar! @guard
+    deleteCalendar(id: ID!): Calendar! @guard @delete
+}
