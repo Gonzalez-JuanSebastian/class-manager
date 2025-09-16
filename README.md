@@ -1,66 +1,173 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400"></a></p>
+# 📚 Class Manager - Sistema de Gestión de Clases
 
-<p align="center">
-<a href="https://travis-ci.org/laravel/framework"><img src="https://travis-ci.org/laravel/framework.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Este proyecto es una aplicación desarrollada en **Laravel 8** con **MySQL**, **JWT** y **GraphQL**, que permite a los usuarios registrarse, autenticarse y administrar clases y calendarios según su rol.  
 
-## About Laravel
+Incluye autenticación basada en tokens JWT, un esquema GraphQL con resolvers para clases y calendarios, validaciones robustas y protección de rutas según el rol del usuario.  
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## ⚙️ Tecnologías utilizadas
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Laravel 8.83.29** (Framework principal)
+- **PHP 8.1**
+- **MySQL** (Base de datos relacional)
+- **JWT Authentication**:  
+  - [`tymon/jwt-auth`](https://github.com/tymondesigns/jwt-auth)  
+  - [`lcobucci/jwt`](https://github.com/lcobucci/jwt)
+- **GraphQL**:  
+  - [`nuwave/lighthouse`](https://lighthouse-php.com/)  
+  - [`webonyx/graphql-php`](https://github.com/webonyx/graphql-php)  
+  - [`laravel-graphql-playground`](https://github.com/mll-lab/laravel-graphql-playground)
+- **CORS**: `fruitcake/laravel-cors`
+- **Utilidades**: `fakerphp/faker`, `guzzlehttp/guzzle`, `nesbot/carbon`
+- **Testing**: `phpunit/phpunit`, `mockery/mockery`
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## 🗂️ Estructura principal
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains over 1500 video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+- **`/app`** → Modelos, controladores, resolvers y lógica de negocio.  
+- **`/graphql`** → Definición de esquema GraphQL (`schema.graphql`).  
+- **`/database/migrations`** → Migraciones para clases, calendarios y usuarios.  
+- **`/routes/graphql.php`** → Definición de endpoints GraphQL.  
+- **`/config/jwt.php`** → Configuración de JWT.  
 
-## Laravel Sponsors
+---
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the Laravel [Patreon page](https://patreon.com/taylorotwell).
+## 🔑 Autenticación JWT
 
-### Premium Partners
+El sistema implementa autenticación con **JSON Web Tokens**:  
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Cubet Techno Labs](https://cubettech.com)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[Many](https://www.many.co.uk)**
-- **[Webdock, Fast VPS Hosting](https://www.webdock.io/en)**
-- **[DevSquad](https://devsquad.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[OP.GG](https://op.gg)**
-- **[WebReinvent](https://webreinvent.com/?utm_source=laravel&utm_medium=github&utm_campaign=patreon-sponsors)**
-- **[Lendio](https://lendio.com)**
+1. **Registro (`register`)** → Crea un usuario y devuelve un token.  
+2. **Login (`login`)** → Autentica al usuario y devuelve un token.  
+3. **Protección de rutas** → Solo accesibles con `Authorization: Bearer <token>`.  
+4. **Refresh Token** → Permite renovar el token antes de expirar.  
 
-## Contributing
+---
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## 🎭 Roles y permisos
 
-## Code of Conduct
+Según el rol del usuario se definen los accesos:  
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+- **Admin** → CRUD completo sobre usuarios, clases y calendarios.  
+- **Teacher** → CRUD solo sobre sus propias clases y calendarios.  
+- **Student** → Solo lectura de clases y calendarios.  
 
-## Security Vulnerabilities
+---
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## 📚 GraphQL
 
-## License
+El esquema permite administrar **clases** y **calendarios**.  
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 🔍 Queries
+- `classes` → Lista de todas las clases.  
+- `class(id: ID!)` → Detalles de una clase específica.  
+- `calendars` → Lista de calendarios.  
+
+### ✏️ Mutations
+- `createClass`, `updateClass`, `deleteClass`  
+- `createCalendar`, `updateCalendar`, `deleteCalendar`  
+- `register`, `login`  
+
+> Incluye soporte para **GraphQL Playground** en `/graphql-playground`.  
+
+---
+
+## 🚀 Cómo ejecutar el proyecto en local
+
+1. Clonar el repositorio:
+   ```bash
+   git clone git@github.com:Gonzalez-JuanSebastian/class-manager.git
+   cd class-manager
 
 
+Instalar dependencias:
+
+composer install
+
+
+Configurar variables de entorno:
+
+cp .env.example .env
+php artisan key:generate
+
+
+Configurar base de datos MySQL en .env:
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=class_manager
+DB_USERNAME=root
+DB_PASSWORD=
+
+
+Ejecutar migraciones:
+
+php artisan migrate
+
+
+Generar clave JWT:
+
+php artisan jwt:secret
+
+
+Levantar servidor:
+
+php artisan serve
+
+
+La API estará disponible en:
+
+REST: http://127.0.0.1:8000/api
+
+GraphQL: http://127.0.0.1:8000/graphql
+
+☁️ Infraestructura AWS
+
+El sistema está diseñado para ser desplegado en AWS usando una arquitectura escalable:
+
+┌──────────────┐   ┌──────────────┐   ┌──────────────┐
+│  CloudFront  │◄─►│   Route 53   │◄─►│   S3 Bucket  │
+│ (CDN Cache)  │   │ (DNS)        │   │ (Assets)     │
+└──────────────┘   └──────────────┘   └──────────────┘
+        ▲                   ▲                   ▲
+        │                   │                   │
+        ▼                   ▼                   ▼
+┌───────────────────┐   ┌──────────────┐   ┌──────────────┐
+│ Application LB    │   │   RDS MySQL  │   │ ElasticCache │
+│ (Load Balancer)   │   │ (Database)   │   │ (Redis)      │
+└───────────────────┘   └──────────────┘   └──────────────┘
+        ▲
+        │
+        ▼
+┌────────────────────────────────────────────┐
+│ EC2 Auto Scaling Group                     │
+│ (Instancias con Laravel y GraphQL)         │
+└────────────────────────────────────────────┘
+
+Servicios usados:
+
+Route 53 → DNS
+
+CloudFront → CDN y cache
+
+Application Load Balancer → Balanceo de tráfico
+
+EC2 Auto Scaling → Escalabilidad horizontal
+
+RDS (MySQL) → Base de datos relacional
+
+ElastiCache (Redis) → Cache de sesiones y queries
+
+S3 → Almacenamiento de assets
+
+✅ Pruebas
+
+Se recomienda usar GraphQL Playground para probar Queries/Mutations.
+
+Autenticación probada con JWT (login/register + refresh token).
+
+Validaciones en migraciones y resolvers para asegurar integridad de datos.
+
+Test unitarios y de integración con PHPUnit.
