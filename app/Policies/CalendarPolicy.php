@@ -1,24 +1,21 @@
 <?php
-// app/Policies/CalendarPolicy.php
 
 namespace App\Policies;
 
-use App\Models\Calendar;
+use App\Models\ClassModel;
 use App\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
-class CalendarPolicy
+class ClassPolicy
 {
     use HandlesAuthorization;
 
-    public function viewAny(User $user)
+    public function view(User $user, ClassModel $class)
     {
-        return true;
-    }
-
-    public function view(User $user, Calendar $calendar)
-    {
-        return $user->isAdmin() || $user->id === $calendar->class->user_id;
+        return $user->isAdmin() || 
+               $user->id === $class->user_id || 
+               $user->id === $class->teacher_id || 
+               $class->students->contains($user->id);
     }
 
     public function create(User $user)
@@ -26,13 +23,13 @@ class CalendarPolicy
         return $user->isAdmin() || $user->isTeacher();
     }
 
-    public function update(User $user, Calendar $calendar)
+    public function update(User $user, ClassModel $class)
     {
-        return $user->isAdmin() || $user->id === $calendar->class->user_id;
+        return true;
     }
 
-    public function delete(User $user, Calendar $calendar)
+    public function delete(User $user, ClassModel $class)
     {
-        return $user->isAdmin() || $user->id === $calendar->class->user_id;
+        return true;
     }
 }

@@ -80,6 +80,37 @@
         </div>
     </div>
 
+    <!-- Modal para editar clase -->
+    <div id="classModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="classModalTitle">Editar Clase</h2>
+                <span class="close" id="closeClassModal">&times;</span>
+            </div>
+            <form id="classForm">
+                <input type="hidden" id="editClassId">
+                <div class="form-group">
+                    <label for="classTitle">Título</label>
+                    <input type="text" id="classTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="classDescription">Descripción</label>
+                    <textarea id="classDescription"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="classDate">Fecha</label>
+                    <input type="datetime-local" id="classDate" required>
+                </div>
+                <div class="form-group">
+                    <label for="classDuration">Duración (minutos)</label>
+                    <input type="number" id="classDuration" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Actualizar</button>
+            </form>
+        </div>
+    </div>
+
+
     <script src="{{ asset('js/api.js') }}"></script>
     <script src="{{ asset('js/auth.js') }}"></script>
     <script>
@@ -175,7 +206,7 @@
                             description
                             date
                             duration_minutes
-                            user {
+                            teacher {
                                 id
                                 name
                                 email
@@ -195,9 +226,29 @@
                         <p>${classItem.description || 'Sin descripción'}</p>
                         <p><strong>Fecha:</strong> ${new Date(classItem.date).toLocaleString()}</p>
                         <p><strong>Duración:</strong> ${classItem.duration_minutes} minutos</p>
-                        <p><strong>Profesor:</strong> ${classItem.user.name} (${classItem.user.email})</p>
+                        <p><strong>Profesor:</strong> ${classItem.teacher.name}</p>
+
+                        <div class="actions">
+                            ${auth.canEditClass(classItem) ? `
+
+                                <button class="btn btn-success" id="editClassBtn">Editar Clase</button>
+                                <button class="btn btn-danger" id="deleteClassBtn">Eliminar Clase</button>
+                            ` : ''}
+                        </div>
                     </div>
                 `;
+
+                // Listeners para editar y eliminar
+                const editBtn = document.getElementById('editClassBtn');
+                const deleteBtn = document.getElementById('deleteClassBtn');
+
+                if (editBtn) {
+                    editBtn.addEventListener('click', () => openEditClassModal(classItem));
+                }
+
+                if (deleteBtn) {
+                    deleteBtn.addEventListener('click', () => deleteClass(classId));
+                }
 
                 // Establecer el class_id en el formulario de calendario
                 document.getElementById('classId').value = classId;
@@ -206,6 +257,8 @@
                 showMessage('Error al cargar los detalles de la clase', 'error');
             }
         }
+
+
 
         async function loadCalendars(classId) {
             try {
@@ -223,7 +276,10 @@
                         <td>${new Date(calendar.end_at).toLocaleString()}</td>
                         <td>${calendar.notes || '-'}</td>
                         <td>
-                            ${auth.canEditClass({ user: { id: calendar.class.user.id } }) ? `
+                            ${auth.canEditClass(calendar.class) ? `
+
+
+
                                 <button class="btn btn-success edit-calendar" data-id="${calendar.id}">Editar</button>
                                 <button class="btn btn-danger delete-calendar" data-id="${calendar.id}">Eliminar</button>
                             ` : ''}
@@ -252,29 +308,61 @@
             }
         }
 
-        function openCalendarModal(calendarData = null) {
-            const modal = document.getElementById('calendarModal');
-            const form = document.getElementById('calendarForm');
-            const modalTitle = document.getElementById('calendarModalTitle');
-            const modalSubmit = document.getElementById('calendarModalSubmit');
 
-            form.reset();
-            document.getElementById('calendarId').value = '';
 
-            if (calendarData) {
-                modalTitle.textContent = 'Editar Calendario';
-                modalSubmit.textContent = 'Actualizar';
-                document.getElementById('calendarId').value = calendarData.id;
-                document.getElementById('calendarStart').value = formatDateTimeLocal(new Date(calendarData.start_at));
-                document.getElementById('calendarEnd').value = formatDateTimeLocal(new Date(calendarData.end_at));
-                document.getElementById('calendarNotes').value = calendarData.notes || '';
-            } else {
-                modalTitle.textContent = 'Agregar al Calendario';
-                modalSubmit.textContent = 'Agregar';
-            }
+        function openEditClassModal(classItem) {
+            const modal = document.getElementById('classModal');
+            document.getElementById('editClassId').value = classItem.id;
+            document.getElementById('classTitle').value = classItem.title;
+            document.getElementById('classDescription').value = classItem.description || '';
+            document.getElementById('classDate').value = formatDateTimeLocal(new Date(classItem.date));
+            document.getElementById('classDuration').value = classItem.duration_minutes;
 
             modal.style.display = 'flex';
         }
+
+        document.getElementById('closeClassModal').addEventListener('click', () => {
+            document.getElementById('classModal').style.display = 'none';
+        });
+
+        document.getElementById('classForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const id = document.getElementById('editClassId').value;
+            const input = {
+                title: document.getElementById('classTitle').value,
+                description: document.getElementById('classDescription').value,
+                date: new Date(document.getElementById('classDate').value).toISOString(),
+                duration_minutes: parseInt(document.getElementById('classDuration').value)
+            };
+
+            try {
+                await api.updateClass(id, input);
+                showMessage('Clase actualizada exitosamente', 'success');
+                document.getElementById('classModal').style.display = 'none';
+                loadClassDetail(id);
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        });
+
+        
+
+        async function deleteClass(classId) {
+            if (!confirm('¿Estás seguro de que quieres eliminar esta clase?')) {
+                return;
+            }
+
+            try {
+                await api.deleteClass(classId);
+                showMessage('Clase eliminada exitosamente', 'success');
+                window.location.href = '/classes';
+            } catch (error) {
+                showMessage(error.message, 'error');
+            }
+        }
+
+
 
         function closeCalendarModal() {
             const modal = document.getElementById('calendarModal');

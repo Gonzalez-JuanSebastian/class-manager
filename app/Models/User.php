@@ -5,6 +5,8 @@ namespace App\Models;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class User extends Authenticatable implements JWTSubject
 {
@@ -32,9 +34,19 @@ class User extends Authenticatable implements JWTSubject
         return [];
     }
 
-    public function classes()
+    public function classes(): HasMany
     {
         return $this->hasMany(ClassModel::class);
+    }
+
+    public function taughtClasses(): HasMany
+    {
+        return $this->hasMany(ClassModel::class, 'teacher_id');
+    }
+
+    public function enrolledClasses(): BelongsToMany
+    {
+        return $this->belongsToMany(ClassModel::class, 'class_student', 'student_id', 'class_id');
     }
 
     public function isAdmin()

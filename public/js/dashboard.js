@@ -47,23 +47,31 @@ async function loadUserClasses() {
             classesContainer.innerHTML = '<p>No tienes clases asignadas.</p>';
             return;
         }
-
-        classesContainer.innerHTML = userClasses.map(classItem => `
-            <div class="card">
-                <h3>${classItem.title}</h3>
-                <p>${classItem.description || 'Sin descripción'}</p>
-                <p><strong>Fecha:</strong> ${new Date(classItem.date).toLocaleString()}</p>
-                <p><strong>Duración:</strong> ${classItem.duration_minutes} minutos</p>
-                <p><strong>Profesor:</strong> ${classItem.user.name}</p>
-                <div>
-                    <a href="/class-detail?id=${classItem.id}" class="btn btn-primary">Ver detalles</a>
-                    ${auth.canEditClass(classItem) ? `
-                        <button class="btn btn-success edit-class" data-id="${classItem.id}">Editar</button>
-                        <button class="btn btn-danger delete-class" data-id="${classItem.id}">Eliminar</button>
-                    ` : ''}
+            
+        classesContainer.innerHTML = userClasses.map(classItem => {
+            const teacherName = classItem.user?.name || "Sin profesor asignado";
+            const description = classItem.description || "Sin descripción";
+            const date = classItem.date ? new Date(classItem.date).toLocaleString() : "Fecha no definida";
+            const duration = classItem.duration_minutes || 0;
+        
+            return `
+                <div class="card">
+                    <h3>${classItem.title}</h3>
+                    <p>${description}</p>
+                    <p><strong>Fecha:</strong> ${date}</p>
+                    <p><strong>Duración:</strong> ${duration} minutos</p>
+                    <p><strong>Profesor:</strong> ${teacherName}</p>
+                    <div>
+                        <a href="/class-detail?id=${classItem.id}" class="btn btn-primary">Ver detalles</a>
+                        ${auth.canEditClass(classItem) ? `
+                            <button class="btn btn-success edit-class" data-id="${classItem.id}">Editar</button>
+                            <button class="btn btn-danger delete-class" data-id="${classItem.id}">Eliminar</button>
+                        ` : ""}
+                    </div>
                 </div>
-            </div>
-        `).join('');
+            `;
+        }).join("");
+
 
         // Agregar event listeners para los botones de editar y eliminar
         document.querySelectorAll('.edit-class').forEach(button => {
@@ -82,6 +90,39 @@ async function loadUserClasses() {
     } catch (error) {
         console.error('Error loading classes:', error);
         showMessage('Error al cargar las clases', 'error');
+    }
+}
+
+let teachers = [];
+let students = [];
+
+async function loadTeachersAndStudents() {
+    try {
+        teachers = await api.getTeachers();
+        students = await api.getStudents();
+        
+        // Llenar select de profesores
+        const teacherSelect = document.getElementById('classTeacher');
+        teacherSelect.innerHTML = '<option value="">Seleccionar profesor</option>';
+        teachers.forEach(teacher => {
+            const option = document.createElement('option');
+            option.value = teacher.id;
+            option.textContent = teacher.name;
+            teacherSelect.appendChild(option);
+        });
+        
+        // Llenar select de estudiantes
+        const studentSelect = document.getElementById('classStudents');
+        studentSelect.innerHTML = '';
+        students.forEach(student => {
+            const option = document.createElement('option');
+            option.value = student.id;
+            option.textContent = student.name;
+            studentSelect.appendChild(option);
+        });
+    } catch (error) {
+        console.error('Error loading teachers and students:', error);
+        showMessage('Error al cargar profesores y estudiantes', 'error');
     }
 }
 
@@ -158,6 +199,7 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     createClassBtn.addEventListener('click', function() {
         modal.style.display = 'flex';
+        loadTeachersAndStudents(); // Cargar profesores y estudiantes
     });
 
     closeBtn.addEventListener('click', function() {
@@ -172,42 +214,60 @@ document.addEventListener('DOMContentLoaded', async function() {
 
     createClassForm.addEventListener('submit', async function(e) {
         e.preventDefault();
-        
+
+        // Obtener los valores de los nuevos campos
+        const teacherId = document.getElementById('classTeacher').value;
+        const studentOptions = document.getElementById('classStudents').selectedOptions;
+        const studentIds = Array.from(studentOptions).map(option => option.value);
+
+        // Validar que se haya seleccionado un profesor
+        if (!teacherId) {
+            showMessage('Por favor, selecciona un profesor', 'error');
+            return;
+        }
+
         const title = document.getElementById('classTitle').value;
         const description = document.getElementById('classDescription').value;
         const date = document.getElementById('classDate').value;
         const duration_minutes = document.getElementById('classDuration').value;
-    
+
         // Convertir la fecha a formato ISO sin milisegundos
         const dateObj = new Date(date);
-        // Formatear a ISO string sin milisegundos (formato correcto)
         const isoDate = dateObj.toISOString().replace(/\.\d{3}Z$/, 'Z');
-    
         // Definir button para usarlo en el finally
         const button = createClassForm.querySelector('button');
-        
+
         try {
             button.disabled = true;
             button.textContent = 'Creando...';
         
-            await api.createClass({
+            const classData = {
                 title,
                 description,
-                date: isoDate, // Usar la fecha formateada correctamente
-                duration_minutes: parseInt(duration_minutes)
-            });
+                date: isoDate,
+                duration_minutes: parseInt(duration_minutes),
+                teacher_id: teacherId,
+                student_ids: []
+            };
+
+            console.log('Datos a enviar:', classData);
+
+            await api.createClass(classData);
         
             modal.style.display = 'none';
             createClassForm.reset();
-            
+
             // Recargar las clases
             loadUserClasses();
             showMessage('Clase creada exitosamente', 'success');
         } catch (error) {
-            showMessage(error.message, 'error');
+            console.error('Error completo:', error);
+            // Mostrar más detalles del error si están disponibles
+            const errorMessage = error.message || 'Error interno del servidor';
+            showMessage(`Error: ${errorMessage}`, 'error');
         } finally {
             button.disabled = false;
-            button.textText = 'Crear Clase';
+            button.textContent = 'Crear Clase';
         }
     });
 

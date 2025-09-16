@@ -30,41 +30,67 @@
 
     <script src="{{ asset('js/api.js') }}"></script>
     <script src="{{ asset('js/auth.js') }}"></script>
-    
+
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        // Verificar autenticación
-        const token = localStorage.getItem('token');
-        if (token) {
-            window.location.href = '/dashboard';
-            return;
-        }
-
+        // Verificar autenticación de manera más robusta
+        const checkAuth = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) return false;
+                
+                // Verificar con el servidor si el token es válido
+                const response = await fetch('/check-token', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Accept': 'application/json',
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.valid) {
+                        window.location.href = '/dashboard';
+                        return true;
+                    }
+                }
+            } catch (error) {
+                console.error('Auth check failed:', error);
+            }
+            
+            // Limpiar token inválido
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+            return false;
+        };
+        
+        // Ejecutar verificación al cargar
+        checkAuth();
+    
         // Manejar el formulario de login
         const loginForm = document.getElementById('loginForm');
         const messageContainer = document.getElementById('messageContainer');
-
+    
         loginForm.addEventListener('submit', async function(e) {
             e.preventDefault();
-
+            
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
-
+            
             try {
                 const loginButton = loginForm.querySelector('button');
                 loginButton.disabled = true;
                 loginButton.textContent = 'Iniciando sesión...';
-
-                // Usar auth para login
+                
                 await auth.login(email, password);
-
+                
                 // Redirigir después de login exitoso
                 window.location.href = '/dashboard';
-
+                
             } catch (error) {
                 messageContainer.innerHTML = `
                     <div class="alert alert-error">
-                        ${error.message || 'Error en el login'}
+                        ${error.message}
                     </div>
                 `;
                 loginForm.querySelector('button').disabled = false;

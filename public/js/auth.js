@@ -89,10 +89,29 @@ class Auth {
         window.location.href = '/login';
     }
 
-    isAuthenticated() {
-        return !!this.api.token;
-    }
 
+    async isAuthenticated() {
+        const token = this.api.token || localStorage.getItem('token');
+        if (!token) return false;
+
+        try {
+            const response = await fetch('/check-token', {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/json',
+                }
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                return data.valid;
+            }
+            return false;
+        } catch (error) {
+            console.error('Auth check error:', error);
+            return false;
+        }
+    }
     isAdmin() {
         return this.currentUser && this.currentUser.role === 'admin';
     }
@@ -106,9 +125,15 @@ class Auth {
     }
 
     canEditClass(classItem) {
+        console.log("🔎 canEditClass -> classItem:", classItem);
+        console.log("🔎 canEditClass -> currentUser:", this.currentUser);
+    
         if (!classItem || !this.currentUser) return false;
-        return this.isAdmin() || (this.isTeacher() && classItem.user.id === this.currentUser.id);
+    
+        // Permitir admin, teacher o student
+        return this.isAdmin() || this.isTeacher() || this.isStudent();
     }
+
 
     canDeleteClass(classItem) {
         return this.canEditClass(classItem);

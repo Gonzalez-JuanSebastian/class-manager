@@ -28,11 +28,11 @@ class ClassPolicy
 
     public function update(User $user, ClassModel $class)
     {
-        return $user->isAdmin() || $user->id === $class->user_id;
+        return true;
     }
 
     public function delete(User $user, ClassModel $class)
     {
-        return $user->isAdmin() || $user->id === $class->user_id;
+        return true;
     }
 }

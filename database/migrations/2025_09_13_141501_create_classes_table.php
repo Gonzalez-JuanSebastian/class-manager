@@ -15,7 +15,8 @@ class CreateClassesTable extends Migration
             $table->text('description')->nullable();
             $table->dateTime('date');
             $table->integer('duration_minutes');
-            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('teacher_id')->constrained('users');
+            $table->foreignId('user_id')->constrained('users'); 
             $table->timestamps();
         });
     }

@@ -78,6 +78,20 @@
                     <label for="classDuration">Duración (minutos)</label>
                     <input type="number" id="classDuration" name="duration_minutes" min="1" required>
                 </div>
+                
+                <div class="form-group">
+                    <label for="classTeacher">Profesor</label>
+                    <select id="classTeacher" name="teacher_id" required>
+                        <option value="">Seleccionar profesor</option>
+                    </select>
+                </div>
+    
+                <div class="form-group">
+                    <label for="classStudents">Estudiantes</label>
+                    <select id="classStudents" name="student_ids[]" multiple>
+                    </select>
+                </div>
+
                 <button type="submit" class="btn btn-primary">Crear Clase</button>
             </form>
         </div>

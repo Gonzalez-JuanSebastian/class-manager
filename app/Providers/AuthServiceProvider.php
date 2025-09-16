@@ -12,9 +12,10 @@ use App\Policies\CalendarPolicy;
 class AuthServiceProvider extends ServiceProvider
 {
     protected $policies = [
-        ClassModel::class => ClassPolicy::class,
-        Calendar::class => CalendarPolicy::class,
+        \App\Models\ClassModel::class => \App\Policies\ClassPolicy::class,
+        \App\Models\Calendar::class   => \App\Policies\CalendarPolicy::class,
     ];
+
 
     public function boot()
     {

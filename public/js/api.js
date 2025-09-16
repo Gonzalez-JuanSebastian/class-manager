@@ -36,39 +36,48 @@ class API {
     async request(query, variables = {}) {
         const isLogin = query.includes('login');
         const isRegister = query.includes('register');
-
+    
         const headers = {
             'Content-Type': 'application/json',
         };
-
+    
         if (!isLogin && !isRegister && this.token) {
             headers['Authorization'] = `Bearer ${this.token}`;
         }
-
+    
         try {
             const response = await fetch(this.baseURL, {
                 method: 'POST',
                 headers,
                 body: JSON.stringify({ query, variables })
             });
-
+        
+            // Si la respuesta no es OK, verificar si es un error de autenticación
+            if (!response.ok) {
+                if (response.status === 401) {
+                    this.removeToken();
+                    localStorage.removeItem('user');
+                    window.location.href = '/login';
+                    throw new Error('Authentication failed');
+                }
+                throw new Error(`HTTP error! status: ${response.status}`);
+            }
+        
             const result = await response.json();
-
+        
             // Verificar si hay errores de GraphQL
             if (result.errors) {
                 const errorMessage = result.errors[0].message;
-
+            
                 // Manejar errores de autenticación
                 if (errorMessage.includes('Unauthenticated')) {
                     this.removeToken();
                     localStorage.removeItem('user');
-                    if (!isLogin && !isRegister) {
-                        window.location.href = '/login';
-                    }
+                    window.location.href = '/login';
                 }
                 throw new Error(errorMessage);
             }
-
+        
             return result.data;
         } catch (error) {
             console.error('API Request Error:', error);
@@ -82,7 +91,7 @@ class API {
             mutation Login($input: LoginInput!) {
                 login(input: $input) {
                     token
-                    user {
+                    teacher {
                         id
                         name
                         email
@@ -117,7 +126,7 @@ class API {
                     token
                     token_type
                     expires_in
-                    user {
+                    teacher {
                         id
                         name
                         email
@@ -164,84 +173,25 @@ class API {
         return await this.request(query);
     }
 
-    async getClasses() {
+
+    async getClass(id) {
         const query = `
-            query {
-                classes {
+            query GetClass($id: ID!) {
+                class(id: $id) {
                     id
                     title
                     description
                     date
                     duration_minutes
-                    user {
+                    teacher {  // Cambiado de 'user' a 'teacher'
                         id
                         name
                     }
-                    calendars {
-                        id
-                        start_at
-                        end_at
-                        notes
-                    }
-                }
-            }
-        `;
-
-        const data = await this.request(query);
-        return data.classes;
-    }
-
-    async createClass(input) {
-        const query = `
-            mutation CreateClass($input: ClassInput!) {
-                createClass(input: $input) {
-                    id
-                    title
-                    description
-                    date
-                    duration_minutes
-                    user {
+                    students {
                         id
                         name
                     }
                 }
-            }
-        `;
-
-        const variables = {
-            input
-        };
-
-        const data = await this.request(query, variables);
-        return data.createClass;
-    }
-
-    async updateClass(id, input) {
-        const query = `
-            mutation UpdateClass($id: ID!, $input: ClassInput!) {
-                updateClass(id: $id, input: $input) {
-                    id
-                    title
-                    description
-                    date
-                    duration_minutes
-                }
-            }
-        `;
-
-        const variables = {
-            id,
-            input
-        };
-
-        const data = await this.request(query, variables);
-        return data.updateClass;
-    }
-
-    async deleteClass(id) {
-        const query = `
-            mutation DeleteClass($id: ID!) {
-                deleteClass(id: $id)
             }
         `;
 
@@ -250,20 +200,26 @@ class API {
         };
 
         const data = await this.request(query, variables);
-        return data.deleteClass;
+        return data.class;
     }
 
-    async createCalendar(input) {
+
+    async createClass(input) {
         const query = `
-            mutation CreateCalendar($input: CalendarInput!) {
-                createCalendar(input: $input) {
+            mutation CreateClass($input: CreateClassInput!) {
+                createClass(input: $input) {
                     id
-                    start_at
-                    end_at
-                    notes
-                    class {
+                    title
+                    description
+                    date
+                    duration_minutes
+                    teacher {
                         id
-                        title
+                        name
+                    }
+                    students {
+                        id
+                        name
                     }
                 }
             }
@@ -273,9 +229,62 @@ class API {
             input
         };
 
-        const data = await this.request(query, variables);
-        return data.createCalendar;
+        try {
+            const data = await this.request(query, variables);
+            return data.createClass;
+        } catch (error) {
+            console.error('Error details in createClass:', {
+                error,
+                input
+            });
+            throw error;
+        }
     }
+
+
+    async updateClass(id, input) {
+        const query = `
+            mutation UpdateClass($id: ID!, $input: UpdateClassInput!) {
+                updateClass(id: $id, input: $input) {
+                    id
+                    title
+                    description
+                    date
+                    duration_minutes
+                    teacher {
+                        id
+                        name
+                    }
+                    students {
+                        id
+                        name
+                    }
+                }
+            }
+        `;
+
+        const variables = { id, input };
+
+        const data = await this.request(query, variables);
+        return data.updateClass;
+    }
+
+
+    async deleteClass(id) {
+        const query = `
+            mutation DeleteClass($id: ID!) {
+                deleteClass(id: $id)
+            }
+        `;
+    
+        const variables = { id };
+    
+        const data = await this.request(query, variables);
+        return data.deleteClass; // aquí tendrás solo el ID
+    }
+
+
+
 
     async getCalendars(classId = null) {
         let query;
@@ -283,8 +292,8 @@ class API {
 
         if (classId) {
             query = `
-                query GetCalendars($classId: ID) {
-                    calendars(classId: $classId) {
+                query GetCalendars($class_id: ID) {
+                    calendars(class_id: $class_id) {
                         id
                         start_at
                         end_at
@@ -292,11 +301,14 @@ class API {
                         class {
                             id
                             title
+                            teacher {
+                                id
+                            }
                         }
                     }
                 }
             `;
-            variables.classId = classId;
+            variables.class_id = classId;
         } else {
             query = `
                 query {
@@ -308,6 +320,9 @@ class API {
                         class {
                             id
                             title
+                            teacher {
+                                id
+                            }
                         }
                     }
                 }
@@ -316,6 +331,84 @@ class API {
 
         const data = await this.request(query, variables);
         return data.calendars;
+    }
+
+
+
+    async getTeachers() {
+        const query = `
+            query {
+                teachers {
+                    id
+                    name
+                    email
+                    role
+                }
+            }
+        `;
+
+        try {
+            const data = await this.request(query);
+            return data.teachers;
+        } catch (error) {
+            console.error('Error fetching teachers:', error);
+            return [];
+        }
+    }
+    
+    async getStudents() {
+        const query = `
+            query {
+                students {
+                    id
+                    name
+                    email
+                    role
+                }
+            }
+        `;
+
+        try {
+            const data = await this.request(query);
+            return data.students;
+        } catch (error) {
+            console.error('Error fetching students:', error);
+            return [];
+        }
+    }
+
+    async getClasses() {
+        const query = `
+            query {
+                classes {
+                    id
+                    title
+                    description
+                    date
+                    duration_minutes
+                    teacher {  
+                        id
+                        name
+                    }
+                    students {
+                        id
+                        name
+                    }
+                }
+            }
+        `;
+    
+        try {
+            const data = await this.request(query);
+            if (!data || !Array.isArray(data.classes)) {
+                console.error("API no devolvió clases válidas:", data);
+                return [];
+            }
+            return data.classes;
+        } catch (error) {
+            console.error("Error fetching classes:", error);
+            return [];
+        }
     }
 }
 

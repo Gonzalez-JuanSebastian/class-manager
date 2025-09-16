@@ -1,6 +1,5 @@
 scalar DateTime @scalar(class: "Nuwave\\Lighthouse\\Schema\\Types\\Scalars\\DateTime")
-
-scalar DateTime @scalar(class: "App\\GraphQL\\Scalars\\DateTime")
+scalar DateTimeUtc
 
 type User {
     id: ID!
@@ -17,14 +16,16 @@ type AuthPayload {
     user: User!
 }
 
-type Class @model(class: "ClassModel") {
+type Class {
     id: ID!
     title: String!
     description: String
-    date: DateTime!
+    date: DateTimeUtc!
     duration_minutes: Int!
-    user: User! @belongsTo
-    calendars: [Calendar!]! @hasMany
+    teacher: User! @belongsTo
+    students: [User!]! @belongsToMany
+    created_at: DateTimeUtc!
+    updated_at: DateTimeUtc!
 }
 
 type Calendar {
@@ -47,11 +48,22 @@ input LoginInput {
     password: String! @rules(apply: ["required"])
 }
 
-input ClassInput {
+input CreateClassInput {
     title: String! @rules(apply: ["required", "string", "max:255"])
     description: String
-    date: DateTime! @rules(apply: ["required", "date"])
+    date: DateTimeUtc! @rules(apply: ["required"])
     duration_minutes: Int! @rules(apply: ["required", "integer", "min:1"])
+    teacher_id: ID! @rules(apply: ["required", "exists:users,id"])
+    student_ids: [ID!] @rules(apply: ["exists:users,id"])
+}
+
+input UpdateClassInput {
+    title: String
+    description: String
+    date: DateTimeUtc
+    duration_minutes: Int
+    teacher_id: ID
+    student_ids: [ID!]
 }
 
 input CalendarInput {
@@ -63,22 +75,25 @@ input CalendarInput {
 
 type Query {
     me: User @auth
-    classes: [Class!]! @all @guard
-    class(id: ID! @eq): Class @find @guard
-    calendars: [Calendar!]! @all @guard
+    classes: [Class!]! @all(model: "App\\Models\\ClassModel") @guard
+    class(id: ID! @eq): Class @find(model: "App\\Models\\ClassModel") @guard
+    calendars(class_id: ID @eq): [Calendar!]! @all @guard
     calendar(id: ID! @eq): Calendar @find @guard
+    users(role: String @eq): [User!]! @all @guard
+    teachers: [User!]! @field(resolver: "App\\GraphQL\\Queries\\TeachersQuery")
+    students: [User!]! @field(resolver: "App\\GraphQL\\Queries\\StudentsQuery")
 }
 
 type Mutation {
     register(input: RegisterInput! @spread): AuthPayload!
     login(input: LoginInput! @spread): AuthPayload!
     
-    createClass(input: ClassInput! @spread): Class! 
+    createClass(input: CreateClassInput! @spread): Class! 
         @guard
         @field(resolver: "App\\GraphQL\\Mutations\\CreateClass")
     
-    updateClass(id: ID!, input: ClassInput! @spread): Class! @guard
-    deleteClass(id: ID!): Class! @guard @delete
+    updateClass(id: ID!, input: UpdateClassInput!): Class! @guard
+    deleteClass(id: ID!): ID! @delete(model: "App\\Models\\ClassModel")
     
     createCalendar(input: CalendarInput! @spread): Calendar! @guard
     updateCalendar(id: ID!, input: CalendarInput! @spread): Calendar! @guard

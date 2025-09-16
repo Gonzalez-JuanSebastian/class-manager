@@ -30,9 +30,8 @@ return [
          */
         'middleware' => [
             \Nuwave\Lighthouse\Support\Http\Middleware\AcceptJson::class,
-            \Nuwave\Lighthouse\Support\Http\Middleware\AttemptAuthentication::class,
-            \App\Http\Middleware\GraphQLAuth::class,
-            // Add authentication middleware if needed
+            //\Nuwave\Lighthouse\Support\Http\Middleware\AttemptAuthentication::class,
+            //\App\Http\Middleware\GraphQLAuth::class,
         ],
 
         /*
@@ -244,7 +243,7 @@ return [
 
 
     'scalars' => [
-    'DateTime' => App\GraphQL\Scalars\DateTime::class,
+        'DateTimeUtc' => App\GraphQL\Types\DateTimeUtc::class,
     ],
 
     

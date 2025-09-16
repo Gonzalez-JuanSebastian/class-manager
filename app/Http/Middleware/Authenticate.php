@@ -14,8 +14,11 @@ class Authenticate extends Middleware
      */
     protected function redirectTo($request)
     {
-        if (! $request->expectsJson()) {
-            return route('login');
+        // Para rutas API y GraphQL, no redirigir, solo devolver error 401
+        if ($request->expectsJson() || $request->is('api/*') || $request->is('graphql')) {
+            return null;
         }
+        
+        return route('login');
     }
 }
