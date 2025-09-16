@@ -1,0 +1,30 @@
+Roles y permisos
+Admin: Puede hacer todas las operaciones
+
+Teacher: Puede crear, leer, actualizar y eliminar sus propias clases
+
+Student: Solo puede leer clases y calendarios
+
+text
+
+Diagrama de infraestructura AWS
+
+Para el entorno de producción en AWS, considera los siguientes servicios:
+┌─────────────────┐ ┌──────────────────┐ ┌────────────────────┐
+│ CloudFront │ │ Route 53 │ │ S3 Bucket │
+│ (CDN) │◄──►│ (DNS) │◄──►│ (Assets) │
+└─────────────────┘ └──────────────────┘ └────────────────────┘
+▲ ▲ ▲
+│ │ │
+▼ ▼ ▼
+┌─────────────────┐ ┌──────────────────┐ ┌────────────────────┐
+│ Application │ │ RDS MySQL │ │ ElasticCache │
+│ Load Balancer │ │ (Database) │ │ (Redis) │
+└─────────────────┘ └──────────────────┘ └────────────────────┘
+▲ ▲ ▲
+│ │ │
+▼ ▼ ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ EC2 Auto Scaling Group │
+│ (Instancias con Laravel) │
+└─────────────────────────────────────────────────────────────────┘

@@ -1,0 +1,37 @@
+
+## Paso 16: Explicación del entorno AWS
+
+El entorno en AWS funcionaría de la siguiente manera:
+
+1. **Route 53**: Gestiona el DNS y redirige el tráfico a CloudFront
+2. **CloudFront**: Distribuye el contenido estático y cachea responses
+3. **Application Load Balancer**: Distribuye la carga entre las instancias EC2
+4. **EC2 Auto Scaling Group**: Grupo de instancias que ejecutan la aplicación Laravel
+5. **RDS MySQL**: Base de datos gestionada para almacenar la información
+6. **ElasticCache**: Redis para cache de sesiones y queries
+7. **S3 Bucket**: Almacenamiento de assets (imágenes, documentos, etc.)
+
+Para implementar este entorno:
+
+1. Crear una VPC con subredes públicas y privadas
+2. Configurar el grupo de bases de datos RDS en las subredes privadas
+3. Crear el Auto Scaling Group con instancias EC2 en subredes públicas
+4. Configurar el Load Balancer para distribuir tráfico
+5. Configurar CloudFront para cache y distribución global
+6. Configurar S3 para almacenamiento de assets
+7. Usar Elastic Beanstalk o ECS para orquestar containers si es necesario
+
+## Conclusión
+
+Este sistema cumple con todos los requisitos de la prueba técnica:
+- ✅ Laravel 8 con MySQL
+- ✅ Autenticación JWT
+- ✅ GraphQL para consultas y mutaciones
+- ✅ CRUD para clases y calendarios
+- ✅ Validaciones
+- ✅ Protección de rutas
+- ✅ Roles de usuario
+- ✅ Documentación
+- ✅ Diagrama de infraestructura AWS
+
+Recuerda ejecutar las migraciones y pruebas para verificar que todo funciona correctamente. ¡Buena suerte con tu prueba técnica!
